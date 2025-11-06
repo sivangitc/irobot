@@ -11,16 +11,16 @@ class Coords:
         self.row = row
         self.col = col
 
-    def right(self) -> Any:
+    def right(self) -> "Coords":
         return Coords(self.row, self.col + 1)
 
-    def left(self) -> Any:
+    def left(self) -> "Coords":
         return Coords(self.row, self.col - 1)
 
-    def up(self) -> Any:
+    def up(self) -> "Coords":
         return Coords(self.row - 1, self.col)
 
-    def down(self) -> Any:
+    def down(self) -> "Coords":
         return Coords(self.row + 1, self.col)
 
 
@@ -48,20 +48,17 @@ class Board:
         if self.mark == CLEAN_MARK:
             self.state[self.pos.row][self.pos.col] = CLEAN_MARK
 
-    def try_set_pos(self, coords: Coords) -> str:
-        """Return: error string or '' if succeeded"""
+    def try_set_pos(self, coords: Coords) -> None:
         if not self.is_valid_coords(coords):
-            return f"Invalid pos {coords}"
+            raise ValueError(f"Invalid pos {coords}")
         self.pos = coords
         self.try_clean()
-        return ""
 
-    def try_move_direction(self, direction: str) -> str:
-        """Return: error string or '' if succeeded"""
+    def try_move_direction(self, direction: str) -> None:
         if direction not in ["right", "left", "up", "down"]:
-            return f"invalid direction {direction}"
+            raise ValueError(f"invalid direction {direction}")
         # for example, try set pos to self.pos.right()
-        return self.try_set_pos(self.pos.__getattribute__(direction)())
+        self.try_set_pos(self.pos.__getattribute__(direction)())
 
     def set_on(self) -> None:
         self.mark = CLEAN_MARK
@@ -85,40 +82,34 @@ class Robot:
     def do_batch_instructions(self, instructions_line: str) -> None:
         instructions = instructions_line.split()
         for instr in instructions:
-            output = self.do_instruction(instr)
-            if output:
-                print(output)
+            self.do_instruction(instr)
 
-    def do_instruction(self, instr: str) -> str:
-        """Return: error string or '' if succeeded"""
+    def do_instruction(self, instr: str) -> None:
         if instr in ["right", "left", "up", "down"]:
             self.direction = instr
-            return ""
+            return
         if instr.isnumeric():
             if not self.direction:
-                return "no direction set"
-            return self.move(int(instr))
+                raise ValueError("no direction set")
+            self.move(int(instr))
+            return
         if instr == "on":
             self.board.set_on()
-            return ""
+            return
         if instr == "off":
             self.board.set_off()
-            return ""
+            return
         if instr == "turbo":
             self.speed = 2
-            return ""
+            return
         if instr == "normal":
             self.speed = 1
-            return ""
-        return f"instruction {instr} not found"
+            return
+        raise ValueError(f"instruction {instr} not found")
 
-    def move(self, count: int) -> str:
-        """Return: error string or '' if succeeded"""
+    def move(self, count: int) -> None:
         for _ in range(count * self.speed):
-            output = self.board.try_move_direction(self.direction)
-            if output:
-                return output
-        return ""
+            self.board.try_move_direction(self.direction)
 
 
 def main() -> None:
